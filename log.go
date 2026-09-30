@@ -12,7 +12,10 @@ import (
 	"github.com/rolandhe/daog"
 )
 
-var CostThresholdMilli int64 = 500
+var (
+	CostThresholdMilli int64 = 500
+	LogRawSql          bool
+)
 
 // 匹配 IN (xxx, yyy, ...) 形式，忽略大小写
 // (?i) 表示忽略大小写，IN 后面允许空格，括号内匹配任意非 ) 字符
@@ -43,7 +46,7 @@ func (dl *daogLogger) ExecSQLBefore(ctx context.Context, sql string, argsJson []
 
 	dc := getDgContext(ctx)
 	sql = strings.TrimSpace(sql)
-	if logRawSql {
+	if LogRawSql {
 		if len(argsJson) > 0 {
 			dglogger.Infof(dc, "%s | %s", sql, argsJson)
 		} else {

@@ -14,7 +14,6 @@ type DbErrorProcessor func(ctx *dgctx.DgContext, err error)
 var (
 	dataSource     daog.Datasource
 	errorProcessor DbErrorProcessor
-	logRawSql      bool
 )
 
 func SetDatasource(ds daog.Datasource) {
@@ -63,7 +62,7 @@ func InitDb(cfg *DbCfg, dbErrorProcessor DbErrorProcessor) {
 		IdleTime: cfg.MaxIdleTime,
 		LogSQL:   !cfg.NotLogSQL,
 	}
-	logRawSql = cfg.LogRawSQL
+	LogRawSql = cfg.LogRawSQL
 	var err error
 	dataSource, err = daog.NewDatasource(dbConf)
 	if err != nil {
@@ -75,7 +74,7 @@ func InitDb(cfg *DbCfg, dbErrorProcessor DbErrorProcessor) {
 	}
 	errorProcessor = dbErrorProcessor
 
-	if !logRawSql {
+	if !LogRawSql {
 		initSqlContent()
 	}
 
