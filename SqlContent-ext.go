@@ -46,6 +46,22 @@ func (d *sqlContentExtDao) Create(tc *daog.TransContext, sc *SqlContent) error {
 	return nil
 }
 
+// BatchCreate 批量新建 SqlContent，底层仅执行一条多值 INSERT 语句，只访问一次数据库。
+// 插入成功后每个对象的 Id 会被自动回填。
+func (d *sqlContentExtDao) BatchCreate(tc *daog.TransContext, scList []*SqlContent) error {
+	if len(scList) == 0 {
+		return nil
+	}
+
+	now := ttypes.NormalDatetime(time.Now())
+	for _, sc := range scList {
+		sc.CreatedAt = now
+	}
+
+	_, err := BatchInsert(tc, SqlContentMeta, scList)
+	return err
+}
+
 var sqlContentMap = sync.Map{}
 
 func initSqlContent() {
