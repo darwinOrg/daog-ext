@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/rolandhe/daog"
-	"github.com/rolandhe/daog/ttypes"
 )
 
 // BatchInsert 使用一条多值 INSERT 语句批量写入 insList，全程只执行一次数据库请求，
@@ -54,8 +53,7 @@ func BatchInsertWithTable[T any](tc *daog.TransContext, meta *daog.TableMeta[T],
 		}
 	}
 
-	// 所有行共用一套列，因此只有全部行都排除某列时才真正排除。
-	exclude := batchExcludeColumns(meta, insList)
+	exclude := batchExcludeColumns(meta)
 
 	// 与 daog 单条 Insert 一致：执行 op_id 等字段的自动填充。
 	for _, ins := range insList {
@@ -85,33 +83,14 @@ func BatchInsertWithTable[T any](tc *daog.TransContext, meta *daog.TableMeta[T],
 	return int64(len(insList)), nil
 }
 
-// batchExcludeColumns 计算批量插入时统一排除的列。
-// meta.AutoColumn 始终排除；时间戳列仅在所有行都为零值时排除，
-// 这样既保留非零行显式传入的时间，又与 daog 单条 Insert 的零值排除语义兼容。
-func batchExcludeColumns[T any](meta *daog.TableMeta[T], insList []*T) map[string]int {
+// batchExcludeColumns 计算批量插入时需要排除的列。
+// 只排除自增列：批量插入忠实写入调用方传入的每一个字段值，不对 StampColumns
+// 的零值做特殊处理。否则对必填且数据库默认值非零值的列，零值会被静默丢弃，
+// 最终写入的将是数据库默认值，而非调用方传入的值。
+func batchExcludeColumns[T any](meta *daog.TableMeta[T]) map[string]int {
 	exclude := make(map[string]int)
 	if meta.AutoColumn != "" {
 		exclude[meta.AutoColumn] = 1
-	}
-	if len(meta.StampColumns) == 0 {
-		return exclude
-	}
-
-	for _, column := range meta.Columns {
-		if meta.StampColumns[column]&1 != 1 {
-			continue
-		}
-		allZero := true
-		for _, ins := range insList {
-			value, ok := meta.LookupFieldFunc(column, ins, true).(*ttypes.NormalDatetime)
-			if !ok || !value.ToTimePointer().IsZero() {
-				allZero = false
-				break
-			}
-		}
-		if allZero {
-			exclude[column] = 1
-		}
 	}
 	return exclude
 }
