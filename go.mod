@@ -3,7 +3,7 @@ module github.com/darwinOrg/daog-ext
 go 1.25.0
 
 require (
-	github.com/darwinOrg/go-common v0.2.40
+	github.com/darwinOrg/go-common v0.2.41
 	github.com/darwinOrg/go-logger v0.0.25
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/rolandhe/daog v0.0.42
